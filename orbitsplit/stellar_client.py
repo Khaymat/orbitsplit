@@ -1,4 +1,5 @@
 """Stellar testnet settlement via Horizon + stellar-sdk."""
+import base64
 import hashlib, json
 from decimal import Decimal
 
@@ -6,7 +7,7 @@ HORIZON = "https://horizon-testnet.stellar.org"
 FRIENDBOT = "https://friendbot.stellar.org"
 
 def receipt_memo(group, transfers):
-    """Deterministic 32-byte hash binding a payment to its expense sheet."""
+    """Hash the group and ordered transfers for a Stellar hash memo."""
     payload = json.dumps(
         {"group": group,
          "transfers": [[t.sender, t.receiver, str(t.amount)] for t in transfers]},
@@ -32,10 +33,16 @@ def pay(secret, destination, amount_xlm, memo_hash):
     tx.sign(kp)
     return server.submit_transaction(tx)
 
-def verify(tx_hash):
+def verify(tx_hash, expected_memo=None):
     import requests
     r = requests.get(f"{HORIZON}/transactions/{tx_hash}", timeout=30)
     r.raise_for_status()
     d = r.json()
-    return {"hash": d["hash"], "ledger": d["ledger"],
-            "successful": d["successful"], "memo_type": d.get("memo_type")}
+    result = {key: d[key] for key in ("hash", "ledger", "successful")}
+    result["memo_type"] = d.get("memo_type")
+    if expected_memo is not None:
+        result["memo_matches"] = (
+            d.get("memo_type") == "hash"
+            and d.get("memo") == base64.b64encode(expected_memo).decode("ascii")
+        )
+    return result

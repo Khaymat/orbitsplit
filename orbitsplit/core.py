@@ -12,8 +12,10 @@ class Expense:
     label: str = ""
 
     def __post_init__(self):
-        if self.amount <= 0:
-            raise ValueError("amount must be positive")
+        if not self.amount.is_finite() or self.amount <= 0:
+            raise ValueError("amount must be finite and positive")
+        if self.amount != self.amount.quantize(CENT):
+            raise ValueError("amount must be a whole number of cents")
         if not self.participants:
             raise ValueError("participants must not be empty")
         if len(set(self.participants)) != len(self.participants):
@@ -38,7 +40,7 @@ def balances(expenses):
     return {k: v.quantize(CENT) for k, v in net.items()}
 
 def settle(expenses):
-    """Greedy minimal-transfer settlement (at most n-1 transfers)."""
+    """Greedily clear balances in at most n-1 transfers."""
     net = {k: v for k, v in balances(expenses).items() if v != 0}
     debtors = sorted(([k, -v] for k, v in net.items() if v < 0), key=lambda x: -x[1])
     creditors = sorted(([k, v] for k, v in net.items() if v > 0), key=lambda x: -x[1])

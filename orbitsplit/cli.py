@@ -10,6 +10,9 @@ DEMO = [
     Expense("Cia", Decimal("12.00"), ("Ben", "Cia"), "coffee"),
 ]
 
+def demo_memo(transfers):
+    return sc.receipt_memo("demo-group", transfers)
+
 def show(expenses):
     print("Balances:", {k: str(v) for k, v in balances(expenses).items()})
     transfers = settle(expenses)
@@ -27,7 +30,10 @@ def main():
     if args.cmd == "demo":
         show(DEMO)
     elif args.cmd == "verify":
-        print(json.dumps(sc.verify(args.tx_hash), indent=2))
+        result = sc.verify(args.tx_hash, demo_memo(settle(DEMO)))
+        print(json.dumps(result, indent=2))
+        if not result["successful"] or not result["memo_matches"]:
+            raise SystemExit(1)
     elif args.cmd == "settle":
         from stellar_sdk import Keypair
         transfers = show(DEMO)
@@ -35,7 +41,7 @@ def main():
         for name, kp in people.items():
             sc.fund(kp.public_key)
             print(f"funded {name}: {kp.public_key}")
-        memo = sc.receipt_memo("demo-group", transfers)
+        memo = demo_memo(transfers)
         for t in transfers:
             res = sc.pay(people[t.sender].secret,
                          people[t.receiver].public_key, t.amount, memo)

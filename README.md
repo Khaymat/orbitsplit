@@ -1,23 +1,20 @@
 # OrbitSplit
 
-Split group expenses, settle the difference on Stellar, and prove it with a
-receipt hash anyone can verify on Horizon.
-
-## Why
-
-Group trips and shared flats still end with screenshots and trust. OrbitSplit
-computes who owes whom with the fewest possible transfers, executes each
-settlement as a real Stellar payment, and binds the whole expense sheet to
-every payment through a SHA-256 memo hash. Anyone with the transaction hash
-can verify the settlement happened and that it matches the sheet.
+OrbitSplit splits expenses and pays the resulting balances on Stellar testnet.
+In the demo, Ana paid 90 XLM for dinner, Ben paid 30 for a taxi, and Cia
+paid 12 for coffee. Cia owes Ana 34 XLM and Ben owes Ana 16 XLM.
 
 ## How it works
 
-1. Expenses are recorded with payer, amount, and participants.
-2. Net balances are computed cent-exact (remainder assigned deterministically).
-3. A greedy algorithm produces at most n-1 transfers that clear all balances.
-4. Each transfer is paid on Stellar testnet with a hash memo of the sheet.
-5. `verify` re-reads the transaction from Horizon.
+1. Use positive amounts in whole cents (0.01 XLM). The first participant
+   covers any cents left over after an equal split.
+2. OrbitSplit matches debtors with creditors in at most n-1 transfers for
+   n people. A different pairing can sometimes use fewer transfers.
+3. Each payment carries the SHA-256 hash of the group name and ordered
+   transfers. Different expenses can produce the same transfers.
+4. `verify` checks the Horizon transaction status and compares the memo with
+   the demo plan. It exits with code 1 if either check fails. A matching memo
+   alone does not verify the payment amount, sender, or recipient.
 
 ## Run it
 
